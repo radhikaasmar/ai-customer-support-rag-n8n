@@ -84,6 +84,3 @@ Activate `customer-support-agent` to enable automated email handling.
 
 Designed for scalable e-commerce customer support automation.
 
----
-
-
