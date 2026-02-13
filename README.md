@@ -1,4 +1,4 @@
-# 🤖 AI Customer Support Agent (RAG System)
+# AI Customer Support Agent (RAG System)
 
 An end-to-end AI-powered Retrieval-Augmented Generation (RAG) system built using:
 
@@ -10,15 +10,15 @@ An end-to-end AI-powered Retrieval-Augmented Generation (RAG) system built using
 
 ---
 
-## 🧠 System Architecture
+## System Architecture
 
-### 1️⃣ Vectorizer Workflow
+### 1. Vectorizer
 Uploads business documents from Google Drive, splits them, generates embeddings (Gemini 3072-d), and stores them in Pinecone.
 
 Flow:
 Google Drive → Download → Split → Embed → Pinecone
 
-### 2️⃣ Customer Support Agent
+### 2. Customer Support Agent
 Processes incoming emails using Retrieval-Augmented Generation.
 
 Flow:
@@ -31,7 +31,7 @@ Gmail Trigger → AI Agent → Pinecone Retrieval → Sentiment Analysis → Aut
 ```
 workflows/
   ├── customer-support-agent.json
-  └── vectorizer-workflow.json
+  └── vectorizer.json
 ```
 
 ---
@@ -49,7 +49,7 @@ Index settings:
 
 ---
 
-## 🔁 Setup Instructions
+## Setup Instructions
 
 ### Step 1: Import Workflows
 Import both JSON files into n8n.
@@ -61,14 +61,14 @@ Import both JSON files into n8n.
 - Google Drive OAuth2
 
 ### Step 3: Run Vectorizer
-Execute `vectorizer-workflow` to upload business data.
+Execute `vectorizer` to upload business data.
 
 ### Step 4: Activate Support Agent
 Activate `customer-support-agent` to enable automated email handling.
 
 ---
 
-## 🧠 AI Features
+## AI Features
 
 - Mandatory Pinecone retrieval
 - Sentiment detection
@@ -80,18 +80,10 @@ Activate `customer-support-agent` to enable automated email handling.
 
 ---
 
-## 🔐 Environment Variables
+## Use Case
 
-See `.env.example` for required configuration variables.
-
----
-
-## 🚀 Use Case
-
-Designed for scalable e-commerce customer support automation (e.g., flower delivery platforms like FNP).
+Designed for scalable e-commerce customer support automation.
 
 ---
 
-## 📌 Author
 
-Built as an AI-powered automation system for production-grade customer service workflows.
