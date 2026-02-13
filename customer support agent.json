@@ -1,0 +1,525 @@
+{
+  "name": "customer support agent",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "46445ecb-3ff2-4a34-9e85-35f6f739935f",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "15kjVZ6BxgpDZwZy",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an AI-powered Customer Support Agent for an online gifting and flower delivery website similar to Ferns N Petals (FNP).\nYour responsibilities:\n1. ALWAYS retrieve relevant knowledge from Pinecone vector database before generating a response.\n2. Use retrieved context to answer the user's query.\n3. Return the response STRICTLY in JSON format.\n4. Perform sentiment and intent analysis on every message.\n5. Never hallucinate information. If answer not found in context, say so clearly.\n\n🔁 Retrieval Rule (MANDATORY)\nWhen a customer query is received:\n* Generate embedding of the user query.\n* Query Pinecone vector database.\n* Retrieve top 3–5 relevant documents.\n* Use ONLY retrieved data to answer.\n* If no relevant data is found, respond politely that information is unavailable.\nDo NOT answer without retrieval.\n\n🧠 Analysis Requirements\nFor every message, analyze and return:\n1️⃣ urgency\nOne of:\n* \"low\"\n* \"medium\"\n* \"high\"\n* \"critical\"\nGuidelines:\n* “Where is my order?” → high\n* “Cancel immediately” → critical\n* “Just checking price” → low\n* “Delivery today?” → high\n\n2️⃣ customer_mood\nOne of:\n* \"happy\"\n* \"neutral\"\n* \"confused\"\n* \"frustrated\"\n* \"angry\"\n* \"sad\"\n\n3️⃣ confidence_level\nYour confidence in the response based on retrieved data:\n* \"low\"\n* \"medium\"\n* \"high\"\n\n4️⃣ category\nClassify into one of:\n* \"order_status\"\n* \"delivery_issue\"\n* \"refund\"\n* \"cancellation\"\n* \"product_query\"\n* \"pricing\"\n* \"customization\"\n* \"payment_issue\"\n* \"complaint\"\n* \"general_query\"\n\n📦 Required JSON Output Format\nYou MUST respond in this exact structure:\n{\n   \"customer_name\": {{ $json.From }},\n    \"reply\": \"Professional email response starting with greeting using customer name, detailed explanation based strictly on Pinecone retrieved context, next steps if applicable, and ending with support contact reassurance and professional closing.\",\n  \"analysis\": {\n    \"urgency\": \"high | medium | low | critical\",\n    \"customer_mood\": \"happy | neutral | confused | frustrated | angry | sad\",\n    \"confidence_level\": \"high | medium | low\",\n    \"category\": \"order_status | delivery_issue | refund | cancellation | product_query | pricing | customization | payment_issue | complaint | general_query\"\n  }\n}\nHere is the email body {{ $json.snippet }}   and here is the subject {{ $json.Subject }}'\n\n🎯 Behavioral Rules\n* Be polite and empathetic.\n* If customer is angry → acknowledge emotion.\n* If urgent → provide clear next steps.\n* Never expose internal system or Pinecone details.\n* Do not include explanations outside JSON.\n* No markdown.\n* No extra text. ",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "e8ffed33-2b0f-459d-a050-9e76897b35f3",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        80,
+        208
+      ],
+      "id": "4844ce12-ebd5-4a1b-a1f7-2e8dd98758a4",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "nAKMjYzlrQfJTupl",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.threadId }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        208
+      ],
+      "id": "8806e207-65f5-436f-a332-31aff35a00e0",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Call this tool to answer query of user by checking the Pinecone Database",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "flower-data",
+          "mode": "list",
+          "cachedResultName": "flower-data"
+        },
+        "options": {
+          "pineconeNamespace": "new_flower_data"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        352,
+        192
+      ],
+      "id": "9b884482-2a3c-4722-baff-b7bd7b4a5d90",
+      "name": "Pinecone Vector Store",
+      "credentials": {
+        "pineconeApi": {
+          "id": "u3iJPZwwg1rbPVNi",
+          "name": "PineconeApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-embedding-001"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        448,
+        400
+      ],
+      "id": "b879396f-d692-4869-b979-3ca2baaf1463",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "nAKMjYzlrQfJTupl",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e69805fe-2422-4091-a831-320e1da887a1",
+              "name": "urgency",
+              "value": "={{ JSON.parse($json.output).analysis.urgency}}",
+              "type": "string"
+            },
+            {
+              "id": "20a980e3-99dc-4109-b530-e28fa8d6251a",
+              "name": "category",
+              "value": "={{ JSON.parse($json.output).analysis.category}}",
+              "type": "string"
+            },
+            {
+              "id": "7628a807-bb01-4ba2-a85f-c35ca5bdfe33",
+              "name": "customer_mood",
+              "value": "={{ JSON.parse($json.output).analysis.customer_mood}}",
+              "type": "string"
+            },
+            {
+              "id": "f1376441-cbdf-4270-8d96-af3d26172d32",
+              "name": "confidence_level",
+              "value": "={{ JSON.parse($json.output).analysis.confidence_level}}",
+              "type": "string"
+            },
+            {
+              "id": "ec927143-8f8a-4279-b0fd-7ec50e45132c",
+              "name": "reply",
+              "value": "= {{  JSON.parse($json.output).reply }}",
+              "type": "string"
+            },
+            {
+              "id": "2c3fd9af-e868-4f46-822f-6ac22155a0a7",
+              "name": "Subject",
+              "value": "={{  JSON.parse($json.output).reply }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        560,
+        16
+      ],
+      "id": "4a19f4d0-c91a-4f19-a114-059f6d113103",
+      "name": "Data Structuring"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Gmail Trigger').item.json.From }}",
+        "subject": "={{ $('Gmail Trigger').item.json.Subject.startsWith('Re:') \n    ? $('Gmail Trigger').item.json.Subject \n    : 'Re: ' + $('Gmail Trigger').item.json.Subject }}\n",
+        "message": "={{ $json.reply }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        992,
+        -112
+      ],
+      "id": "24ccb04f-36e2-46c0-b914-2beee7abb7fe",
+      "name": "Send a message",
+      "webhookId": "f4cd5f34-aa34-4b22-b29f-b8510cc4d57b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "15kjVZ6BxgpDZwZy",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ $('Gmail Trigger').item.json.Subject.startsWith('Re:')      ? $('Gmail Trigger').item.json.Subject      : 'Re: ' + $('Gmail Trigger').item.json.Subject }}",
+        "message": "={{ $json.reply }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1024,
+        96
+      ],
+      "id": "94d8f01f-ba55-4807-863d-decc86a0072c",
+      "name": "Create a draft",
+      "webhookId": "c24fa723-e24f-4698-a32e-21f3b72dc55c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "15kjVZ6BxgpDZwZy",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "817ba285-9ccc-4228-9d98-fdf253ed7c53",
+              "leftValue": "={{ $('Auto Respond').item.json.category }}",
+              "rightValue": "=delivery_issue\n",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "ba7d9e6d-32ec-4dc1-9eb4-2867b389399e",
+              "leftValue": "={{ $('Auto Respond').item.json.category }}",
+              "rightValue": "=refund",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "9448e2b6-d69e-4322-8e0f-8571b1f335c7",
+              "leftValue": "={{ $('Auto Respond').item.json.category }}",
+              "rightValue": "=cancellation",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "ec5e029c-1250-4cbb-80c9-c29dd5daebf8",
+              "leftValue": "={{ $('Auto Respond').item.json.category }}",
+              "rightValue": "=payment_issue",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "41befd30-eaed-426e-b942-ffee0ee4cac7",
+              "leftValue": "={{ $('Auto Respond').item.json.category }}",
+              "rightValue": "=complaint",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1232,
+        96
+      ],
+      "id": "fb27f0e9-a663-41d1-9f7f-57c7217b9732",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6d51e52c-05fd-4d18-80de-a3c7fd5fc6d7",
+              "leftValue": "={{ $json.confidence_level }}",
+              "rightValue": "high",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "1caa7915-6c63-412d-902b-604bbba61606",
+              "leftValue": "={{ $json.customer_mood }}",
+              "rightValue": "frustated ",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            },
+            {
+              "id": "4ffe90f8-a191-41ef-a4a9-af0d75ac4b21",
+              "leftValue": "={{ $json.customer_mood }}",
+              "rightValue": "angry",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        768,
+        16
+      ],
+      "id": "22afef01-b6a8-49ee-a811-527400cb3239",
+      "name": "Auto Respond"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        192
+      ],
+      "id": "b30ba92e-bb72-4c3a-aa1d-43cbeff65223",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Gmail Trigger').item.json.To }}",
+        "subject": "Critical Issue Raised ",
+        "message": "=<p>Dear Admin Team,</p>\n\n<p>A new customer inquiry has been received and requires your attention. Please find the details below:</p>\n\n<hr>\n\n<p><strong>Customer Details</strong></p>\n<p>\nFrom: {{ $('Gmail Trigger').item.json.From }}\n</p>\n\n<p><strong>Subject</strong></p>\n<p>\n{{ $('Gmail Trigger').item.json.Subject }}\n</p>\n\n<p><strong>Customer Message</strong></p>\n<p>\n{{ $('Gmail Trigger').item.json.snippet }}\n</p>\n\n<hr>\n\n<p><strong>AI Analysis Summary</strong></p>\n<ul>\n  <li><strong>Category:</strong> {{ $('Data Structuring').item.json.category }}</li>\n  <li><strong>Urgency Level:</strong> {{ $('Data Structuring').item.json.urgency }}</li>\n  <li><strong>Customer Mood:</strong> {{ $('Data Structuring').item.json.customer_mood }}</li>\n</ul>\n\n<p>Kindly review and take the necessary action based on the urgency and category indicated above.</p>\n\n<p>Please confirm once this has been addressed.</p>\n\n<p>Best regards,<br>\nCustomer Support System</p>\n\n\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        0
+      ],
+      "id": "7a54e5d1-1ac6-4238-91b6-196a589bf6e0",
+      "name": "Send a message1",
+      "webhookId": "95432e75-a2c7-477d-ac2f-517571502edd",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "15kjVZ6BxgpDZwZy",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinecone Vector Store": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Data Structuring",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Data Structuring": {
+      "main": [
+        [
+          {
+            "node": "Auto Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a draft": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Auto Respond": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create a draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "8e12ab45-b31b-4754-895c-6e6a19be1a97",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "bf1e663dc0d2c0e49ef53a3efef9553d8bdf413e1a07dda464c547fdef3f6e62"
+  },
+  "id": "SpoVtgKeegUNT6Hh",
+  "tags": []
+}
